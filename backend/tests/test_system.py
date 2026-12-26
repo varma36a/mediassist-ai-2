@@ -21,15 +21,15 @@ def test_live_returns_alive(client: TestClient) -> None:
 def test_info_uses_injected_settings(client: TestClient) -> None:
     body = client.get("/api/v1/info").json()
     assert body == {
-        "service": "mediassist-ai-service",
+        "service": "mediassist-backend",
         "version": "0.1.0",
         "environment": "test",
     }
 
 
 def test_valid_request_id_is_reused(client: TestClient) -> None:
-    response = client.get("/health/live", headers={"X-Request-ID": "dotnet-api-12345"})
-    assert response.headers["X-Request-ID"] == "dotnet-api-12345"
+    response = client.get("/health/live", headers={"X-Request-ID": "angular-app-12345"})
+    assert response.headers["X-Request-ID"] == "angular-app-12345"
 
 
 # --- Negative ---------------------------------------------------------------

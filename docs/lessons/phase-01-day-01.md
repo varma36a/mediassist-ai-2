@@ -1,7 +1,8 @@
 # Phase 1, Day 1: the service shell
 
-Today you build the empty house the AI will live in. There is no LLM yet, on purpose:
-when the model misbehaves later, you want to already trust the logs, config and tests.
+Today you build the empty house the AI will live in. The web service does not use an
+LLM yet, on purpose: when the model misbehaves later, you want to already trust the logs,
+config and tests. A separate command lets you check that your local model works.
 
 ## A. Concepts
 
@@ -64,12 +65,12 @@ flowchart LR
 ## D. Real-world example
 
 A doctor reports: "The summary failed at 10:42." The error message carried a request ID.
-Support searches for that ID and finds the matching lines from the .NET API and the AI
-service, without the logs revealing which patient it was.
+Support searches for that ID and finds the matching log lines from the backend and,
+later, the document worker, without the logs revealing which patient it was.
 
 ## E and F. The code, explained
 
-Files are in `ai-service/`. Open each one beside this page.
+Files are in `backend/`. Open each one beside this page.
 
 ### `app/core/config.py`
 
@@ -111,6 +112,20 @@ Files are in `ai-service/`. Open each one beside this page.
 - `/health/live` checks nothing external. If it checked the database, a database outage
   would make the platform restart healthy containers and add to the problem.
 
+### `app/ai/client.py` and `app/ai/try_model.py`
+
+- `AsyncOpenAI(base_url=...)`: the OpenAI library is only an HTTP client here. It points at
+  Ollama on your Mac. Think of a typed `HttpClient` with a different `BaseAddress`.
+- `api_key="ollama"`: the library insists on a value and a local Ollama ignores it. This is
+  not a secret, so rule 15 (no hardcoded keys) is not broken.
+- `messages`: the *entire* input to the model. It keeps nothing from the last call. Every
+  later feature, including memory and RAG, comes down to choosing what goes in this list.
+- `temperature=0`: prefer the most likely next token, so answers vary less.
+- `except APITimeoutError` comes before `APIConnectionError` because it is a subclass. As in
+  C#, the first matching handler wins.
+- `max_retries=0`: hidden library retries would confuse the harness we build in Phase 8.
+- `if __name__ == "__main__":` runs only when the file is started as a program.
+
 ### `app/main.py`
 
 - `create_app()`: a factory, so each test gets a fresh app.
@@ -122,13 +137,13 @@ Files are in `ai-service/`. Open each one beside this page.
 At startup: Uvicorn imports `app.main` → `create_app()` → settings are validated → logging
 is configured → middleware and routes are registered → port 8000 opens.
 
-Dry run of `GET /health/live` with the header `X-Request-ID: dotnet-api-12345`:
+Dry run of `GET /health/live` with the header `X-Request-ID: angular-app-12345`:
 
 | Step | Where | State |
 |---|---|---|
 | 1 | Uvicorn | Parses HTTP and calls the app |
-| 2 | Middleware | 16 allowed characters, so the ID is accepted |
-| 3 | Middleware | `request_id_var = "dotnet-api-12345"`, timer starts |
+| 2 | Middleware | 17 allowed characters, so the ID is accepted |
+| 3 | Middleware | `request_id_var = "angular-app-12345"`, timer starts |
 | 4 | Router | Matches `/health/live` |
 | 5 | Endpoint | Returns `LivenessResponse(status="alive")` |
 | 6 | FastAPI | Serializes to `{"status":"alive"}`, status 200 |
@@ -137,7 +152,7 @@ Dry run of `GET /health/live` with the header `X-Request-ID: dotnet-api-12345`:
 
 ## H. Testing
 
-`uv run pytest` should report **12 passed**.
+`uv run pytest` should report **18 passed**.
 
 | Kind | Covered |
 |---|---|
@@ -145,6 +160,11 @@ Dry run of `GET /health/live` with the header `X-Request-ID: dotnet-api-12345`:
 | Negative | 404; 405; invalid environment stops startup |
 | Edge | Four malformed request IDs replaced; unlisted log field dropped |
 | Failure | Endpoint throws: caller sees no details, log has no patient ID |
+| Model client | Answer returned; URL missing; model not pulled; blank answer; server down; timeout |
+
+The model tests use `tests/fake_llm.py`, a small local server standing in for Ollama. Unit
+tests check *our* code. Whether the model answers well is a separate job: evaluation,
+Phase 10.
 
 Then see fail-fast configuration for yourself:
 
@@ -159,10 +179,10 @@ Expected: a `ValidationError` listing the four allowed values.
 Add `GET /health/ready`. Liveness asks "is the process running?" Readiness asks "can it
 do useful work?" For us, that means: is a model endpoint configured?
 
-1. Add an optional setting `foundry_base_url: str | None = None`.
+1. Use the existing setting `llm_base_url`.
 2. If it is set, return 200 with `{"status": "ready"}`.
 3. If it is missing, return 503 with
-   `{"status": "not_ready", "missing": ["foundry_base_url"]}`.
+   `{"status": "not_ready", "missing": ["llm_base_url"]}`.
 4. Do not return the URL itself in either case.
 5. Write one test for each case.
 
@@ -180,7 +200,8 @@ Fifteen questions with answers are in `docs/interview-questions.md`.
 ## K. Completion checklist
 
 - [ ] The app runs on my Mac and `/docs` opens
-- [ ] 12 tests pass on my Mac
+- [ ] 18 tests pass on my Mac
+- [ ] `try_model` prints an answer from my local model
 - [ ] I can explain what `.venv` and `uv.lock` each do
 - [ ] I can explain why the request ID is not a global variable
 - [ ] I can say which side, context or harness, a given failure belongs to

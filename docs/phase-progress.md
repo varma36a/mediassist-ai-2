@@ -4,10 +4,15 @@
 
 **Completed:** repository structure; Python 3.13 virtual environment with locked
 dependencies; FastAPI service with liveness and info endpoints; typed settings; JSON logs;
-request IDs; safe 500 responses.
+request IDs; safe 500 responses; a client and command for the local model.
 
-**Tests executed:** 12 passed (pytest) and ruff clean, on Linux with Python 3.13.18. The
-server was also started and called with curl. Not yet run on the developer's Mac.
+**Design change:** .NET and Azure were dropped in favour of one Python backend and local
+open models. See "What replaced what" in `architecture.md`.
+
+**Tests executed:** 18 passed (pytest) and ruff clean, on Linux with Python 3.13.18. The
+server was also started and called with curl. The
+model client was tested against a fake server, not a real model. Not yet run on the
+developer's Mac.
 
 **Known limitations**
 

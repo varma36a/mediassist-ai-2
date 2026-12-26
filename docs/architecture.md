@@ -1,46 +1,72 @@
 # Architecture
 
+Everything runs on one laptop, with no cloud account and no API bill.
+
 ## Target system
 
 ```mermaid
 flowchart TD
-    UI[Angular app] -->|JWT| API[ASP.NET Core API]
-    API --> DB[(MongoDB: patients, appointments, approvals)]
-    API -->|user identity and request ID| AI[Python AI service]
-    AI --> HARNESS[Harness: limits, retries, approvals, checkpoints]
-    HARNESS --> CTX[Context engine]
-    HARNESS --> AGENT[LangGraph workflow]
-    CTX --> RAG[RAG retrieval]
-    RAG --> VEC[(Vector search)]
-    AGENT --> MCP[MCP tools]
-    MCP -->|same permission checks| API
-    HARNESS --> LLM[Model in Microsoft Foundry]
-    API --> BUS[Azure Service Bus]
-    BUS --> WORKER[Python document worker]
+    UI[Angular app] -->|JWT| API[FastAPI routes]
+    subgraph BACKEND[Python backend, one application]
+        API --> CLINIC[clinic module: patients, permissions, approvals]
+        API --> HARNESS[ai module: harness]
+        HARNESS --> CTX[Context engine and RAG]
+        HARNESS --> AGENT[LangGraph workflow]
+        CTX -->|user identity| CLINIC
+        AGENT --> MCP[MCP tools]
+        MCP -->|user identity| CLINIC
+    end
+    CLINIC --> DB[(MongoDB)]
+    CTX --> VEC[(Vector search)]
+    HARNESS --> LLM[Ollama: local small model]
+    API --> QUEUE[Redis queue]
+    QUEUE --> WORKER[Document worker, same codebase]
     WORKER --> VEC
 ```
 
-Redis (cache, temporary state), OpenTelemetry and Application Insights support every service.
+Today only the FastAPI shell and a small model client exist. The rest is the target.
 
-Only the Python service shell exists today. Everything else is the target.
+## What replaced what
+
+| Original plan | Now | Reason |
+|---|---|---|
+| ASP.NET Core API + Python AI service | One Python backend with two modules | One language, one deployment |
+| Azure OpenAI | Ollama with `qwen3.5:4b` | Free, local, supports tools and JSON output |
+| Azure embedding model | A small embedding model in Ollama, chosen in Phase 4 | Same |
+| Azure Service Bus | Redis Streams | Redis is already in the stack |
+| Application Insights | OpenTelemetry with a local viewer | Same tracing concepts |
+| Azure hosting | Docker Compose; cloud is an optional extra | Nothing to pay for |
 
 ## Who owns what
 
-| Concern | Owner | Reason |
-|---|---|---|
-| Patients, appointments, users | .NET API | One source of truth |
-| "May this doctor see this patient?" | .NET API | One place to enforce and audit it |
-| Approval of clinical drafts | .NET API | It is a legal record, not AI state |
-| Choosing what the model sees | AI service | Context engineering |
-| Agent runs, retries, checkpoints | AI service | Harness engineering |
-| Embeddings and chunks | AI service | Derived data that can be rebuilt |
+| Concern | Module |
+|---|---|
+| Patients, appointments, users, approvals | `clinic` |
+| "May this doctor see this patient?" | `clinic` |
+| Choosing what the model sees | `ai` (context engineering) |
+| Agent runs, retries, checkpoints | `ai` (harness engineering) |
+| Embeddings and chunks | `ai`; derived data that can be rebuilt |
 
 ## Decisions
 
-1. **The AI service does not read patient records from MongoDB directly.** It asks the
-   .NET API. Otherwise the permission rules would exist twice and drift apart.
+1. **One application, two modules.** The `ai` module never queries patient collections. It
+   calls `clinic` functions and passes the current user, so permission checks exist once.
+   Nothing but discipline and tests stops a shortcut here, because there is no network
+   boundary. We will add a test that fails on a forbidden import.
 2. **The model never enforces permissions.** A prompt is a request; code is a control.
-3. **The request ID starts at the outermost service and is passed along**, so one search
-   finds a request's log lines in every service.
-4. **Logs use route templates and an allow-list of fields**, so patient identifiers in
-   URLs or log calls are not written.
+3. **We talk to the model through the OpenAI-style API.** Ollama supports a subset of it.
+   Moving to another server that speaks it should mostly be a settings change, but prompts
+   must be re-evaluated for every model.
+4. **Ollama runs on the Mac itself, not in Docker.** Docker containers on a Mac cannot use
+   the Apple GPU, so the model would be much slower.
+5. **Use only models that run locally.** Ollama also offers cloud models; those send
+   prompts to a remote server.
+6. **Logs use route templates and an allow-list of fields**, so patient identifiers are
+   not written.
+
+## What a small model costs us
+
+A 4B model makes more mistakes than a large one: missed instructions, wrong tool
+arguments, weaker reasoning over long text. This makes the project a better exercise,
+because context selection, validation, retries and evaluation have to do real work. It also
+means output quality here says little about a production system.

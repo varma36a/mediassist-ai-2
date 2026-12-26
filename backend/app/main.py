@@ -12,7 +12,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
 
-    app = FastAPI(title="MediAssist AI Service", version=settings.version)
+    app = FastAPI(title="MediAssist AI", version=settings.version)
     app.middleware("http")(request_context_middleware)
     app.include_router(system_router)
     return app

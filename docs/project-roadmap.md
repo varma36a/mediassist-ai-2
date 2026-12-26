@@ -1,33 +1,31 @@
 # Roadmap
 
-The 12 phases run in order. The original plan names no phase in which the .NET API and
-Angular app are built, although later phases rely on them. The last column is a proposal
-to add them as thin slices. It is not agreed yet.
+The 12 phases keep their order. The backend and Angular app grow in thin slices, because
+the original plan named no phase in which to build them.
 
-| Phase | Topic | Proposed .NET / Angular slice |
-|---|---|---|
-| 1 | Environment and LLM fundamentals | none |
-| 2 | Context engineering | .NET: patient, allergy, medication and lab endpoints on synthetic data |
-| 3 | Memory engineering | .NET: JWT, roles and patient-level access |
-| 4 | RAG | .NET: document upload |
-| 5 | Advanced context engineering | Angular: sign-in, patient page, chat with citations |
-| 6 | Agents and LangGraph | .NET: appointments |
-| 7 | MCP | MCP tools call the .NET API |
-| 8 | Harness engineering | .NET + Angular: approval queue |
-| 9 | Security and guardrails | Audit log across services |
-| 10 | Evaluation and observability | Dashboard |
-| 11 | Distributed architecture | Service Bus publisher |
-| 12 | Production deployment | All services |
+| Phase | Topic | App slice built alongside | Change from the original plan |
+|---|---|---|---|
+| 1 | Environment and LLM fundamentals | FastAPI shell | Local model instead of Azure |
+| 2 | Context engineering | Patients, allergies, medications, labs (synthetic) | |
+| 3 | Memory engineering | JWT, roles, patient-level access | |
+| 4 | RAG | Document upload | Local embeddings and vector search |
+| 5 | Advanced context engineering | Angular: sign-in, patient page, chat | |
+| 6 | Agents and LangGraph | Appointments | |
+| 7 | MCP | MCP tools over the clinic module | |
+| 8 | Harness engineering | Approval queue | |
+| 9 | Security and guardrails | Audit log | |
+| 10 | Evaluation and observability | Dashboard | Local trace viewer |
+| 11 | Distributed architecture | Document worker | Redis Streams, not Service Bus |
+| 12 | Production deployment | Whole system | Docker Compose; cloud optional |
 
 ## Phase 1 milestones
 
-1. **Day 1:** repository, virtual environment, FastAPI shell (done)
+1. **Day 1:** repository, virtual environment, FastAPI shell, local model check (built)
 2. Python and Pydantic for a C# developer: validation, async, error handling
-3. LLM fundamentals: tokens, context window, parameters, hallucination
-4. Connect to Microsoft Foundry
-5. Medical information chatbot: system prompt, few-shot, safety boundary
-6. Structured outputs and function calling
-7. Failure handling, tests, phase review
+3. LLM fundamentals: tokens, context window, parameters, hallucination, using your model
+4. Medical information chatbot: system prompt, few-shot, safety boundary
+5. Structured outputs and function calling
+6. Failure handling, tests, phase review
 
 ## When the other documents appear
 

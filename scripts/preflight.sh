@@ -15,10 +15,17 @@ echo "System: $(uname -sm)"
 check git     "now"                 git --version
 check uv      "now"                 uv --version
 check docker  "Phase 3"             docker --version
-check dotnet  "first .NET slice"    dotnet --version
-check node    "first Angular slice" node --version
-check az      "Phase 1, Azure day"  az version --output tsv
+check ollama  "now"                 ollama --version
+check node    "Phase 5"             node --version
 
+if command -v sysctl >/dev/null 2>&1 && mem=$(sysctl -n hw.memsize 2>/dev/null); then
+  echo "INFO     memory: $((mem / 1073741824)) GB"
+fi
+if command -v ollama >/dev/null 2>&1; then
+  if models=$(ollama list 2>/dev/null); then
+    echo "INFO     local models:"; echo "$models" | sed 's/^/           /'
+  else echo "NOTE     ollama is installed but not running (open the Ollama app)"; fi
+fi
 if command -v docker >/dev/null 2>&1; then
   if docker info >/dev/null 2>&1; then echo "OK       docker daemon is running"
   else echo "NOTE     docker is installed but not running (start Docker Desktop)"; fi

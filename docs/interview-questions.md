@@ -56,8 +56,8 @@ authorization.
 
 **11. A team wants the AI service to read MongoDB directly because it is faster. Your view?**
 I would measure the extra hop first; it is usually small beside model latency. Direct reads
-mean implementing patient-level authorization and audit in two languages, and a mismatch is
-a data breach. I would keep the .NET API as the owner and improve it: one purpose-built
+mean implementing patient-level authorization and audit twice, and a mismatch is a data
+breach. I would keep the patient service as the owner and improve it: one purpose-built
 endpoint returning everything needed for context, parallel calls, and short-lived caching
 keyed by both user and patient. If a separate read model were truly needed, it would have
 one owner, minimal fields and the same authorization rules.
@@ -84,9 +84,11 @@ then. Authorization must happen before retrieval, in code, using the authenticat
 identity. Data the doctor may not see should never reach the prompt. The instruction can
 stay as extra guidance, but not as the control.
 
-**15. Would you build this as separate .NET and Python services or as one?**
-Separate services fit when the Python ecosystem matters for the AI work, the team already
-has strong .NET, and the two parts scale differently. The cost is a network hop, two
-pipelines and a contract to maintain. For a small team with simple needs, one .NET service
-calling the model directly is a sound choice. If split, I would keep business rules and
-permissions on one side and pass identity and a trace ID on every call.
+**15. Would you build the business API and the AI features as separate services or as one?**
+Start with one application split into modules, unless there is a clear reason not to.
+Separate services pay off when teams release independently, languages differ, or the parts
+scale differently. The cost is a network hop, extra pipelines and a contract to maintain. I
+would run slow document processing as a separate worker from the same codebase early,
+because it must not compete with web requests. The key is the module boundary: AI code asks
+the clinic module for data and passes the user's identity. Keep that clean and a later split
+is manageable.
