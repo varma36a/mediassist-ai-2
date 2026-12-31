@@ -5,7 +5,8 @@ draft documentation and handle admin work. All patient data is synthetic. The sy
 never diagnoses, prescribes or makes clinical decisions, and its clinical output is
 always a draft for a qualified professional to approve.
 
-**Status:** Phase 1, Day 2. A general medical chatbot runs on a local model.
+**Status:** Phase 2. A doctor can ask about one synthetic patient and get a draft with
+sources.
 Everything runs on your machine: no cloud account, no API key.
 
 ## Run it
@@ -20,10 +21,14 @@ open -a Ollama          # start the model server
 Open <http://127.0.0.1:8000/docs>, expand `POST /api/v1/chat`, choose **Try it out**, then
 **Execute**.
 
+To ask about a patient, use `POST /api/v1/patients/{patient_id}/ask` with patient `SYN-0001`
+and `x-demo-user` set to `dr-rao`. Use `/context` instead of `/ask` to see what the model
+would receive, without calling it.
+
 | Task | Command |
 |---|---|
 | Check tools | `./scripts/preflight.sh` |
-| Run tests (in `backend/`) | `uv run pytest` (expect: 29 passed) |
+| Run tests (in `backend/`) | `uv run pytest` (expect: 53 passed) |
 | Ask from the terminal (in `backend/`) | `uv run python -m app.ai.try_model "What is HbA1c?"` |
 | Use another port | `PORT=8001 ./scripts/run.sh` |
 

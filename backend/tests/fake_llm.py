@@ -34,6 +34,7 @@ def run_fake_llm() -> Iterator[FakeLLM]:
                     "created": 0,
                     "model": "fake",
                     "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10},
                 }
             else:
                 body = {"error": {"message": "test error"}}

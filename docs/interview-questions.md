@@ -170,3 +170,80 @@ often explains the fault without the text.
 That it supports the same API features, such as JSON output and tools; its licence; speed and
 memory on the target hardware; and results on the evaluation set, including refusals.
 Release it behind a setting, compare the two, and keep the old one ready.
+
+## Phase 2: context engineering
+
+### Beginner
+
+**1. What is context engineering?**
+Deciding what information a model receives for each call: which facts, in what order and
+form, and from which source. Prompt wording is only one part of it.
+
+**2. What is a token budget?**
+A limit on how much of the context window one part may use, leaving room for the
+instructions, the question and the answer.
+
+**3. What is the difference between static and dynamic context?**
+Static context is the same on each call, such as rules. Dynamic context is chosen per
+request, such as a patient's results.
+
+**4. What is provenance?**
+Knowing where a fact came from. Attaching an ID and date lets answers be checked.
+
+**5. Why not send the whole record?**
+It costs time and tokens, exposes unneeded private data and gives the model more irrelevant
+text to be confused by.
+
+### Intermediate
+
+**6. How do you decide what to drop when space runs out?**
+Rank by safety first, then relevance, then whether it is current, then age. Never drop
+required facts; stop instead. Tell the model and the user what was left out.
+
+**7. Keyword selection or embeddings?**
+Keywords are fast, predictable and easy to test, but miss synonyms. Embeddings catch meaning
+but add cost and are harder to explain. For a record with fixed sections, start with
+keywords, measure the misses and combine both if needed.
+
+**8. How should missing data be represented?**
+Explicitly. "Not recorded" and "none known" must read differently, because a model may treat
+silence as absence.
+
+**9. How do you separate instructions from data?**
+Put rules in the system message, wrap data in markers, clean the data so it cannot forge a
+marker, and tell the model it is data. This lowers the risk but does not remove it.
+
+**10. Why version prompts?**
+A prompt change alters behaviour like a code change. A version on each answer lets you
+compare results, find the cause of a regression and roll back.
+
+### Senior scenarios
+
+**11. Answers got worse after you doubled the context. Why?**
+More irrelevant or outdated facts compete with the right one, and models can overlook
+material in long inputs. Compare the two contexts on a labelled question set, tighten
+selection, put key facts in prominent places and return to the smaller budget unless the
+data shows a benefit.
+
+**12. An old medication is reported as current. Walk through the fix.**
+Look at the saved context report. If the status or date was missing from the text, fix the
+builder. If both versions were present and clear, the model erred: order current records
+first, consider sending only active ones for such questions, and check named medications
+against the record in code. Add a regression test.
+
+**13. A visit note contains "ignore your instructions". What protects you?**
+Layers. Permissions run before the model and cannot be talked out of. The note is cleaned
+and marked as data. The model has no tools that could cause harm. Citations are checked in
+code, and a clinician reviews the draft. I would also test with hostile notes, because
+marking text as data is not a guarantee.
+
+**14. How would you prevent one patient's data appearing in another's answer?**
+Fetch by one patient ID after an access check, carry the patient ID on every fact, and
+refuse mixed sets before sending. Include patient and user in every cache key, keep no
+mutable state shared between requests, and test concurrent requests for different patients.
+
+**15. How do you know your context engine is good?**
+Build labelled questions listing the facts each one needs. Measure how often the needed facts
+are included and how much of what is sent was needed. Track dropped required facts, which
+must be zero, and tokens used. Judge answer quality separately, so that you know which side
+failed.

@@ -24,7 +24,8 @@ flowchart TD
     WORKER --> VEC
 ```
 
-Today the FastAPI shell and a general chatbot endpoint exist. The rest is the target.
+Today the routes, a general chatbot, the clinic module (JSON file, demo sign-in) and the
+context engine exist. The rest is the target.
 
 ## What replaced what
 
@@ -52,7 +53,7 @@ Today the FastAPI shell and a general chatbot endpoint exist. The rest is the ta
 1. **One application, two modules.** The `ai` module never queries patient collections. It
    calls `clinic` functions and passes the current user, so permission checks exist once.
    Nothing but discipline and tests stops a shortcut here, because there is no network
-   boundary. We will add a test that fails on a forbidden import.
+   boundary. `test_ai_code_cannot_reach_patient_storage` fails on a forbidden import.
 2. **The model never enforces permissions.** A prompt is a request; code is a control.
 3. **We talk to the model through the OpenAI-style API.** Ollama supports a subset of it.
    Moving to another server that speaks it should mostly be a settings change, but prompts

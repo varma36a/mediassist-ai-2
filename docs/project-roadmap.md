@@ -6,7 +6,7 @@ the original plan named no phase in which to build them.
 | Phase | Topic | App slice built alongside | Change from the original plan |
 |---|---|---|---|
 | 1 | Environment and LLM fundamentals | FastAPI shell | Local model instead of Azure |
-| 2 | Context engineering | Patients, allergies, medications, labs (synthetic) | |
+| 2 | Context engineering | Patients, allergies, medications, labs (synthetic) | JSON file first; MongoDB arrives in Phase 3 |
 | 3 | Memory engineering | JWT, roles, patient-level access | |
 | 4 | RAG | Document upload | Local embeddings and vector search |
 | 5 | Advanced context engineering | Angular: sign-in, patient page, chat | |
@@ -17,6 +17,12 @@ the original plan named no phase in which to build them.
 | 10 | Evaluation and observability | Dashboard | Local trace viewer |
 | 11 | Distributed architecture | Document worker | Redis Streams, not Service Bus |
 | 12 | Production deployment | Whole system | Docker Compose; cloud optional |
+
+## Status
+
+Phases 1 and 2 are built. In Phase 1, function calling was moved to Phase 6, where tools are
+needed, and forcing the *model* to return JSON was moved to Phase 4. Tokens and context
+windows are taught in Phase 2.
 
 ## Phase 1 milestones
 
