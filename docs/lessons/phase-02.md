@@ -82,7 +82,7 @@ sign-in replaces it in Phase 3.
 | Step | Result |
 |---|---|
 | 1. Access | SYN-0001 is on dr-rao's list, so allowed |
-| 2. Build | 15 facts, 3 of them required |
+| 2. Build | 16 facts, 3 of them required |
 | 3. Select | "HbA1c" and "result" match `lab_results` only |
 | 4. Prioritise | LAB-101 and LAB-103, then LAB-102, then LAB-104 |
 | 5. Fit | About 162 of 1,200 tokens, so all four labs fit |
