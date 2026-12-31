@@ -1,17 +1,10 @@
 import asyncio
-from collections.abc import Iterator
 
 import pytest
 
 from app.ai.client import LLMError, ask, create_client
 from app.core.config import Settings
 from tests.fake_llm import FakeLLM, run_fake_llm
-
-
-@pytest.fixture
-def fake_llm() -> Iterator[FakeLLM]:
-    with run_fake_llm() as fake:
-        yield fake
 
 
 def ask_model(base_url: str | None, timeout: float = 5) -> str:
@@ -41,6 +34,12 @@ def test_missing_base_url_is_explained(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_model_not_pulled_is_explained(fake_llm: FakeLLM) -> None:
     fake_llm.status = 404
     with pytest.raises(LLMError, match="ollama pull test-model"):
+        ask_model(fake_llm.base_url)
+
+
+def test_other_server_error_is_explained(fake_llm: FakeLLM) -> None:
+    fake_llm.status = 500
+    with pytest.raises(LLMError, match="returned an error"):
         ask_model(fake_llm.base_url)
 
 

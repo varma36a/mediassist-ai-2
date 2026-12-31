@@ -21,9 +21,9 @@ the original plan named no phase in which to build them.
 ## Phase 1 milestones
 
 1. **Day 1:** repository, virtual environment, FastAPI shell, local model check (built)
-2. Python and Pydantic for a C# developer: validation, async, error handling
+2. **Day 2:** Python and Pydantic through a chat endpoint: validation, async, errors (built)
 3. LLM fundamentals: tokens, context window, parameters, hallucination, using your model
-4. Medical information chatbot: system prompt, few-shot, safety boundary
+4. Chatbot quality: system prompt, few-shot, safety boundary
 5. Structured outputs and function calling
 6. Failure handling, tests, phase review
 

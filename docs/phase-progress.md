@@ -25,6 +25,31 @@ developer's Mac.
 **Concepts learned:** virtual environments and lock files, ASGI, app factory, dependency
 injection with `Depends`, middleware, `ContextVar`, fail-fast configuration.
 
-**Remaining in Phase 1:** milestones 2 to 7 in the roadmap.
+**Remaining in Phase 1:** milestones 2 to 6 in the roadmap.
 
-**Next milestone:** Python and Pydantic for a C# developer.
+**Next milestone:** Day 2.
+
+## Phase 1, Day 2
+
+**Completed:** `POST /api/v1/chat` with validated input, AI-labelled answers and a 503 when
+the model fails; a one-command start script.
+
+**Files created:** `app/api/chat.py`, `tests/test_chat.py`, `scripts/run.sh`, the Day 2 lesson.
+
+**Tests executed:** 29 passed (pytest) and ruff clean, on Linux. The running server was
+called with curl for the 200, 422 and 503 cases, using a stand-in for the model. Not yet run
+with a real model or on the developer's Mac.
+
+**Known limitations**
+
+- No conversation history: every question stands alone.
+- Refusing diagnosis depends only on the system prompt, which is guidance, not a control.
+- 422 responses echo the submitted value back to the caller.
+- Answers are not streamed, and no limit exists on simultaneous requests.
+
+**Concepts learned:** Pydantic models, `yield` dependencies, exception handlers, testing
+around a model.
+
+**Remaining in Phase 1:** milestones 3 to 6 in the roadmap.
+
+**Next milestone:** LLM fundamentals, using the real model.

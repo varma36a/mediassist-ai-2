@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings, get_settings
 from app.main import create_app
+from tests.fake_llm import FakeLLM, run_fake_llm
 
 
 @pytest.fixture
@@ -22,3 +23,9 @@ def app() -> FastAPI:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def fake_llm() -> Iterator[FakeLLM]:
+    with run_fake_llm() as fake:
+        yield fake

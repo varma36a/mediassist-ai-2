@@ -92,3 +92,81 @@ would run slow document processing as a separate worker from the same codebase e
 because it must not compete with web requests. The key is the module boundary: AI code asks
 the clinic module for data and passes the user's identity. Keep that clean and a later split
 is manageable.
+
+## Phase 1, Day 2
+
+### Beginner
+
+**1. What does Pydantic do?**
+It builds typed objects from untrusted data and raises an error listing every problem when
+the data does not fit. It also converts objects back to JSON.
+
+**2. What do 422 and 503 mean here?**
+422: the request is wrong and repeating it will not help. 503: the request is fine but the
+model is unavailable, so trying later may work.
+
+**3. What is a system prompt?**
+The first message, which sets the model's role and limits. It guides the model; it does not
+guarantee behaviour.
+
+**4. What does `async with` do?**
+It opens a resource and guarantees it is closed when the block ends, including after an
+exception, like `await using` in C#.
+
+**5. Why return your own response model instead of the provider's?**
+The API contract stays stable when the model or provider changes, and internal details are
+not exposed.
+
+### Intermediate
+
+**6. Why forbid extra fields?**
+Silently ignored fields hide client bugs. With AI endpoints, a caller might also believe they
+changed the system prompt or model. Rejecting is clearer.
+
+**7. How does a `yield` dependency compare with a scoped service?**
+Code before `yield` is creation and code after it is disposal. FastAPI caches the result
+within one request. The difference is that each endpoint declares it, with no central
+registration.
+
+**8. How do you test an endpoint that calls a model?**
+Replace the model with a stand-in that returns fixed answers and failures, then test
+validation, labelling and error mapping. Measure answer quality separately, on a labelled
+dataset, because real model output varies.
+
+**9. Why does the order of `except` blocks matter?**
+The first matching type wins. A parent class listed first hides its children, as in C#,
+although Python does not warn you.
+
+**10. Why cap the question length?**
+It limits cost, latency and abuse, and leaves room in the context window for instructions
+and retrieved facts. Characters only approximate tokens, so a token budget comes later.
+
+### Senior scenarios
+
+**11. Response time jumps from 2 to 40 seconds at peak. What do you do?**
+Compare time spent waiting with time spent generating. A local model handles few requests at
+once, so queueing is likely. Limit concurrency and refuse early with a clear message, cap
+output length, stream tokens so users see progress, and move long jobs to a worker. Add
+capacity after that, guided by measurements.
+
+**12. A user makes the bot recommend a drug despite the system prompt. How do you respond?**
+Accept that prompts are not controls. Reproduce the case and add it to the evaluation set.
+Then add layers: detect the request type before the model runs, check the output, and give
+the bot no tools or patient data it does not need. Improve the prompt as well, then rerun the
+whole set.
+
+**13. Should the API retry when the model times out?**
+Not blindly. Under load, retries add to the overload. Allow a small number with increasing,
+randomised waits, inside a total time limit, and only when repeating is harmless. Put the
+policy in one layer, because retries at several layers multiply.
+
+**14. Your logs lack the question text, so support cannot debug bad answers. What now?**
+Keep free text out of general logs, since users type identifiers despite warnings. If text is
+truly needed, store it in a separate, access-controlled, audited place with short retention
+and approval from the privacy team. Metadata, such as model, prompt version and length,
+often explains the fault without the text.
+
+**15. The team wants to switch to a different small model. What do you check?**
+That it supports the same API features, such as JSON output and tools; its licence; speed and
+memory on the target hardware; and results on the evaluation set, including refusals.
+Release it behind a setting, compare the two, and keep the old one ready.

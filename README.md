@@ -5,34 +5,30 @@ draft documentation and handle admin work. All patient data is synthetic. The sy
 never diagnoses, prescribes or makes clinical decisions, and its clinical output is
 always a draft for a qualified professional to approve.
 
-**Status:** Phase 1, Day 1. The backend runs, and a small client talks to a local model.
+**Status:** Phase 1, Day 2. A general medical chatbot runs on a local model.
 Everything runs on your machine: no cloud account, no API key.
 
-## Run the backend
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/) (`brew install uv`) and [Ollama](https://ollama.com).
 
 ```bash
-./scripts/preflight.sh          # read-only tool check
-cd backend
-uv sync                         # creates .venv and installs the locked versions
-cp .env.example .env
-uv run pytest                   # expect: 18 passed
-uv run uvicorn app.main:app --reload --no-access-log
+open -a Ollama          # start the model server
+./scripts/run.sh        # downloads the model once (about 3.4 GB), then starts the app
 ```
 
-Then open <http://127.0.0.1:8000/docs>.
+Open <http://127.0.0.1:8000/docs>, expand `POST /api/v1/chat`, choose **Try it out**, then
+**Execute**.
 
-## Try the local model
+| Task | Command |
+|---|---|
+| Check tools | `./scripts/preflight.sh` |
+| Run tests (in `backend/`) | `uv run pytest` (expect: 29 passed) |
+| Ask from the terminal (in `backend/`) | `uv run python -m app.ai.try_model "What is HbA1c?"` |
+| Use another port | `PORT=8001 ./scripts/run.sh` |
 
-Install [Ollama](https://ollama.com) and start it, then:
-
-```bash
-ollama pull qwen3.5:4b          # about 3.4 GB
-cd backend
-uv run python -m app.ai.try_model "What does an HbA1c test measure?"
-```
-
-If your Mac has 8 GB of memory and struggles, pull `qwen3.5:2b` and set
-`MEDIASSIST_LLM_MODEL=qwen3.5:2b` in `backend/.env`.
+If your Mac has 8 GB of memory and struggles, set `MEDIASSIST_LLM_MODEL=qwen3.5:2b` in
+`backend/.env` and start again.
 
 ## Note on logs
 
@@ -49,4 +45,4 @@ which could contain patient identifiers. The app writes a safer log line instead
 | `data/synthetic/` | Invented patients and reports only |
 | `docs/` | Architecture, roadmap, progress, interview questions, lessons |
 
-Start with `docs/lessons/phase-01-day-01.md`.
+Lessons are in `docs/lessons/`. Start with `phase-01-day-01.md`.

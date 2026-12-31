@@ -24,7 +24,7 @@ flowchart TD
     WORKER --> VEC
 ```
 
-Today only the FastAPI shell and a small model client exist. The rest is the target.
+Today the FastAPI shell and a general chatbot endpoint exist. The rest is the target.
 
 ## What replaced what
 

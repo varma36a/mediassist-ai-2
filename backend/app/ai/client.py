@@ -1,6 +1,6 @@
 """The one place that knows how to talk to a model server."""
 
-from openai import APIConnectionError, APITimeoutError, AsyncOpenAI, NotFoundError
+from openai import APIConnectionError, APIError, APITimeoutError, AsyncOpenAI, NotFoundError
 
 from app.core.config import Settings
 
@@ -43,6 +43,8 @@ async def ask(client: AsyncOpenAI, model: str, question: str) -> str:
         raise LLMError("Cannot reach the model server. Is Ollama running?") from error
     except NotFoundError as error:
         raise LLMError(f"Model not found. Try: ollama pull {model}") from error
+    except APIError as error:  # anything else the server reports; keep this one last
+        raise LLMError("The model server returned an error.") from error
 
     answer = completion.choices[0].message.content
     if not answer or not answer.strip():
