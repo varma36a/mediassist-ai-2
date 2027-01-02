@@ -50,6 +50,8 @@ flowchart TD
 
 ## Known limits
 
+- Visit notes are also found by shared words, whatever the section. "Tablets" still does not
+  find a note that says "doses"; Phase 4 adds search by meaning.
 - Follow-ups with no keywords use the sections of the latest question that had some.
 - Keyword matching misses synonyms and other languages. Unmatched questions get every
   section, which is safe but larger. A question that matches the *wrong* section is worse:

@@ -7,9 +7,10 @@ from fastapi.testclient import TestClient
 
 from app.ai.memory.models import StorageError
 from app.core.config import Settings, get_settings
+from tests.conftest import bearer
 from tests.fake_llm import FakeLLM
 
-RAO = {"X-Demo-User": "dr-rao"}
+RAO = bearer("dr-rao")
 BODY = {"question": "What was the latest HbA1c result?"}
 
 
@@ -45,12 +46,6 @@ def test_preview_does_not_call_the_model(api: TestClient, fake_llm: FakeLLM) -> 
     assert fake_llm.requests == []
 
 
-@pytest.mark.parametrize("headers", [{}, {"X-Demo-User": "nobody"}])
-def test_unknown_user_is_refused(api: TestClient, headers: dict) -> None:
-    response = api.post("/api/v1/patients/SYN-0001/ask", json=BODY, headers=headers)
-    assert response.status_code == 401
-
-
 def test_other_doctors_patient_looks_like_a_missing_one(
     api: TestClient, fake_llm: FakeLLM, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -70,12 +65,12 @@ def test_non_synthetic_id_is_rejected(api: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_demo_sign_in_is_off_in_production(app: FastAPI, client: TestClient) -> None:
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        _env_file=None, environment="production"
-    )
-    response = client.post("/api/v1/patients/SYN-0001/context", json=BODY, headers=RAO)
-    assert response.status_code == 503
+def test_receptionist_cannot_ask_even_about_an_assigned_patient(
+    api: TestClient, fake_llm: FakeLLM
+) -> None:
+    response = api.post(ASK, json=BODY, headers=bearer("desk-mira"))
+    assert response.status_code == 403
+    assert fake_llm.requests == []
 
 
 def test_unsafe_context_never_reaches_the_model(

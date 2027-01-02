@@ -16,9 +16,6 @@ class ClinicService:
     def __init__(self, repository: ClinicRepository) -> None:
         self._repository = repository
 
-    async def find_user(self, user_id: str) -> User | None:
-        return await self._repository.get_user(user_id)
-
     async def get_patient(self, user: User, patient_id: str) -> Patient:
         if patient_id not in user.patient_ids:
             logger.warning("Patient access refused")

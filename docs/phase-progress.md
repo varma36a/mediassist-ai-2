@@ -105,3 +105,26 @@ MongoDB only; the real-MongoDB test and Docker Compose have not been run yet.
 **Concepts learned:** kinds of memory, cache-aside, expiry, authoritative versus derived data.
 
 **Next milestone:** Phase 3, part 2: sign-in with JWT, and earlier consultations.
+
+## Phase 3, part 2: sign-in and earlier visits
+
+**Completed:** sign-in with Argon2 password hashes and signed tokens; doctor and receptionist
+roles; `/auth/me`; visit notes found by content; random secrets created on each machine. The
+`X-Demo-User` header is gone.
+
+**Files created:** `app/identity/`, `app/api/auth.py`, `tests/test_identity.py`, one lesson.
+
+**Tests executed:** 91 passed and 2 skipped, on Linux, with simulated MongoDB. A running server
+was also tested with curl in memory mode, using a stand-in for the model.
+
+**Known limitations**
+
+- No limit on failed sign-in attempts, no sign-out and no token refresh yet (Phase 9).
+- All invented users share one development password.
+- Visit search matches words, not meaning.
+- Tokens travel over plain HTTP on this computer. Deployment needs HTTPS (Phase 12).
+
+**Concepts learned:** authentication versus authorization, hashing versus encryption, signed
+tokens, roles versus patient access.
+
+**Next milestone:** Phase 4, RAG.

@@ -1,7 +1,8 @@
 {
   "users": [
-    {"id": "dr-rao", "name": "Dr. Fictional Rao", "patient_ids": ["SYN-0001", "SYN-0002"]},
-    {"id": "dr-lee", "name": "Dr. Fictional Lee", "patient_ids": ["SYN-0003"]}
+    {"id": "dr-rao", "name": "Dr. Fictional Rao", "role": "doctor", "patient_ids": ["SYN-0001", "SYN-0002"]},
+    {"id": "dr-lee", "name": "Dr. Fictional Lee", "role": "doctor", "patient_ids": ["SYN-0003"]},
+    {"id": "desk-mira", "name": "Mira Fictional", "role": "receptionist", "patient_ids": ["SYN-0001"]}
   ],
   "patients": [
     {

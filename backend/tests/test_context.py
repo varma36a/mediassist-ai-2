@@ -144,3 +144,28 @@ def test_ai_code_cannot_reach_patient_storage() -> None:
                 names = [alias.name for alias in node.names]
             bad = [n for n in names if n.startswith("app.clinic") and n not in allowed]
             assert not bad, f"{file.name} imports {bad}"
+
+
+# --- Finding earlier visits by content --------------------------------------
+def test_visit_about_missed_doses_is_found_by_a_medication_question() -> None:
+    found = ids(assemble("Has she missed any doses of her tablets?"))
+    assert "VIS-102" in found  # "missing some evening doses"
+    assert "VIS-101" not in found
+    assert "MED-101" in found
+
+
+def test_common_words_do_not_make_a_visit_relevant() -> None:
+    assert "VIS-101" not in ids(assemble("What was the latest HbA1c result?"))
+
+
+def test_best_matching_visit_comes_first_when_space_is_short() -> None:
+    context = assemble("Which visit mentioned a phone reminder?", budget=160)
+    assert "VIS-102" in ids(context)
+    assert "VIS-101" not in ids(context)  # newer, but about something else
+
+
+def test_allergy_question_does_not_pull_in_free_text_about_allergies() -> None:
+    # VIS-103 holds a planted claim that there are none.
+    context = assemble("Any allergies?")
+    assert "ALG-101" in ids(context)
+    assert "VIS-103" not in ids(context)

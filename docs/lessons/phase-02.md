@@ -71,7 +71,7 @@ sent. The model claims; code verifies.
 - `dependencies.py`: the wiring, like service registrations.
 - `errors.py`: maps known failures to safe responses.
 
-**The `X-Demo-User` header is not security.** Anyone can type any name. It exists so
+**Replaced in Phase 3, part 2 by real sign-in.** **The `X-Demo-User` header is not security.** Anyone can type any name. It exists so
 permission checks have a user to check, it works only in development and test, and real
 sign-in replaces it in Phase 3.
 

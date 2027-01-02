@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
 from app.api.errors import register_error_handlers
 from app.api.patients import router as patients_router
@@ -30,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.middleware("http")(request_context_middleware)
     register_error_handlers(app)
     app.include_router(system_router)
+    app.include_router(auth_router)
     app.include_router(chat_router)
     app.include_router(patients_router)
     return app

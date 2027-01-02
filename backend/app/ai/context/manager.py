@@ -24,6 +24,16 @@ _SECTION_WORDS: dict[Section, tuple[str, ...]] = {
 }
 _ORDER = list(Section)
 
+# Too common in questions and visit notes to say anything about relevance.
+_COMMON_WORDS = frozenset(
+    """about been before date does during ever from given have into last latest many more most
+    much note notes over patient report reported reports result results review reviewed
+    reviews show some tell than that their them then there these they this those visit visits
+    were what when where which while will with would your""".split()
+)
+# Allergies have their own checked list. A mention in free text must not compete with it.
+_STRUCTURED_ONLY = ("allerg", "reaction")
+
 
 def _matching_sections(question: str) -> set[Section]:
     return {
@@ -43,6 +53,31 @@ def sections_for(question: str, earlier_questions: Sequence[str] = ()) -> set[Se
         if found := _matching_sections(text):
             return found
     return set(Section)
+
+
+def _stem(word: str) -> str:
+    """Very rough: doses, dose and dosing all become "dos"."""
+    for ending in ("ing", "ed", "es", "s"):
+        if word.endswith(ending) and len(word) - len(ending) >= 3:
+            word = word.removesuffix(ending)
+            break
+    return word.rstrip("e")
+
+
+def _topic_words(text: str) -> set[str]:
+    words = re.findall(r"[a-z]{4,}", text.lower())
+    return {
+        _stem(word)
+        for word in words
+        if word not in _COMMON_WORDS and not word.startswith(_STRUCTURED_ONLY)
+    }
+
+
+def shared_words(question: str, item: ContextItem) -> int:
+    """How many topic words a visit note shares with the question. Other records: 0."""
+    if item.section != Section.CONSULTATIONS:
+        return 0
+    return len(_topic_words(question) & _topic_words(item.text))
 
 
 def clean(text: str) -> str:
@@ -83,14 +118,19 @@ class ContextManager:
 
         included = [item for item in items if item.required]
         optional = [item for item in items if not item.required]
-        omitted = [
-            (item, OmitReason.NOT_RELEVANT) for item in optional if item.section not in wanted
-        ]
+        # A visit note can matter to any question, so it may also earn its place by content.
+        shared = {item.source_id: shared_words(question, item) for item in optional}
+
+        def relevant(item: ContextItem) -> bool:
+            return item.section in wanted or shared[item.source_id] > 0
+
+        omitted = [(item, OmitReason.NOT_RELEVANT) for item in optional if not relevant(item)]
         candidates = sorted(
-            (item for item in optional if item.section in wanted),
-            # Current before past, then newest first, then a fixed section order.
+            (item for item in optional if relevant(item)),
+            # Current before past, then best word match, newest, and a fixed section order.
             key=lambda i: (
                 not i.current,
+                -shared[i.source_id],
                 -(i.recorded_on or date.min).toordinal(),
                 _ORDER.index(i.section),
             ),

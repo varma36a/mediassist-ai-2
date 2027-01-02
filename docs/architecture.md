@@ -24,7 +24,7 @@ flowchart TD
     WORKER --> VEC
 ```
 
-Today the routes, a general chatbot, the clinic module (MongoDB, demo sign-in), the
+Today the routes, a general chatbot, the clinic module (MongoDB), sign-in with JWT, the
 context engine and conversation memory (MongoDB and Redis) exist. The rest is the target.
 
 ## What replaced what
@@ -43,6 +43,7 @@ context engine and conversation memory (MongoDB and Redis) exist. The rest is th
 | Concern | Module |
 |---|---|
 | Patients, appointments, users, approvals | `clinic` |
+| "Who is calling?" | `identity` |
 | "May this doctor see this patient?" | `clinic` |
 | Choosing what the model sees | `ai` (context engineering) |
 | Agent runs, retries, checkpoints | `ai` (harness engineering) |
@@ -69,6 +70,10 @@ context engine and conversation memory (MongoDB and Redis) exist. The rest is th
    unchecked in the prompt, tied to one user and one patient, and deleted after 30 days.
 8. **MongoDB holds the truth and Redis holds a copy.** The app works without Redis, more
    slowly. It does not start without MongoDB when `MEDIASSIST_STORAGE=database`.
+
+9. **A token says who you are, not what you may see.** Role and patient access are read from
+   the database on every request, so removing access works at once.
+10. **Allergy answers come from the allergy list, not from free text** in visit notes.
 
 ## What a small model costs us
 

@@ -13,24 +13,49 @@ from app.ai.memory.cache import RecentTurnsCache
 from app.ai.memory.service import ConversationMemory
 from app.ai.memory.store import InMemoryConversationStore, MongoConversationStore
 from app.clinic.mongo import MongoClinicRepository
-from app.clinic.repository import ClinicRepository, JsonClinicRepository
+from app.clinic.repository import ClinicRepository, JsonClinicRepository, read_clinic_file
 from app.core.config import Settings
+from app.identity.passwords import hash_password
+from app.identity.service import IdentityService
+from app.identity.store import CredentialStore, InMemoryCredentialStore, MongoCredentialStore
+from app.identity.tokens import TokenService
 
 
 @dataclass(frozen=True)
 class Storage:
     clinic: ClinicRepository
     memory: ConversationMemory
+    identity: IdentityService
+
+
+def _demo_credentials(settings: Settings) -> InMemoryCredentialStore:
+    if settings.demo_password is None:
+        return InMemoryCredentialStore({})  # nobody can sign in
+    password_hash = hash_password(settings.demo_password.get_secret_value())
+    users = read_clinic_file(settings.clinic_data_file).users
+    return InMemoryCredentialStore({user.id: password_hash for user in users})
 
 
 @asynccontextmanager
 async def open_storage(settings: Settings) -> AsyncIterator[Storage]:
+    if settings.jwt_secret is None:
+        raise RuntimeError("MEDIASSIST_JWT_SECRET is not set. Start with ./scripts/run.sh")
+    tokens = TokenService(
+        settings.jwt_secret.get_secret_value(), timedelta(minutes=settings.token_minutes)
+    )
+
+    def storage(
+        clinic: ClinicRepository, memory: ConversationMemory, credentials: CredentialStore
+    ) -> Storage:
+        return Storage(clinic, memory, IdentityService(clinic, credentials, tokens))
+
     if settings.storage == "memory":
-        yield Storage(
-            clinic=JsonClinicRepository(settings.clinic_data_file),
-            memory=ConversationMemory(
-                InMemoryConversationStore(), None, settings.memory_recent_turns
-            ),
+        if settings.environment not in ("development", "test"):
+            raise RuntimeError("Memory storage holds invented data, so it is for development only.")
+        yield storage(
+            JsonClinicRepository(settings.clinic_data_file),
+            ConversationMemory(InMemoryConversationStore(), None, settings.memory_recent_turns),
+            _demo_credentials(settings),
         )
         return
 
@@ -49,7 +74,8 @@ async def open_storage(settings: Settings) -> AsyncIterator[Storage]:
         cache = RecentTurnsCache(
             redis, settings.memory_cache_minutes * 60, settings.memory_recent_turns
         )
-        yield Storage(
-            clinic=MongoClinicRepository(database),
-            memory=ConversationMemory(store, cache, settings.memory_recent_turns),
+        yield storage(
+            MongoClinicRepository(database),
+            ConversationMemory(store, cache, settings.memory_recent_turns),
+            MongoCredentialStore(database["credentials"]),
         )

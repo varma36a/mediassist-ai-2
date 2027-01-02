@@ -318,3 +318,68 @@ the record, with a required retention period, is a legal question to settle befo
 Not silently. A remembered "fact" has no clinical approval and can conflict with the record.
 If useful, store it as a suggestion with its source, date and status, show it to a clinician,
 and let approval update the record.
+
+## Phase 3, part 2: sign-in
+
+### Beginner
+
+**1. Authentication or authorization?**
+Authentication establishes who you are. Authorization decides what you may do.
+
+**2. Why hash passwords instead of encrypting them?**
+A hash cannot be reversed, so a stolen database does not directly reveal passwords.
+Encryption can be undone by anyone who gets the key.
+
+**3. What is a salt?**
+A random value mixed into each hash, so equal passwords have different hashes and precomputed
+tables do not help.
+
+**4. What are the three parts of a JWT?**
+Header, payload and signature. The first two are only encoded and can be read by anyone.
+
+**5. What do 401 and 403 mean?**
+401: we do not know who you are. 403: we know, and you may not do this.
+
+### Intermediate
+
+**6. Why fix the algorithm when checking a token?**
+The header is written by the sender. Trusting it allows unsigned tokens or confusion between
+algorithm types.
+
+**7. Why not put the patient list in the token?**
+It would stay valid until expiry after access is removed, reveal private links to anyone
+holding the token, and grow with the list.
+
+**8. Why give the same message for a wrong name and a wrong password?**
+Different messages or timings reveal which accounts exist.
+
+**9. Why run Argon2 in a thread?**
+It occupies the CPU. Inside an async function it would block every other request.
+
+**10. Shared secret or key pair for signing?**
+A shared secret is simple when one service both signs and checks. With a key pair, many
+services can check with the public key while only one can sign.
+
+### Senior scenarios
+
+**11. A token is stolen. What limits the damage?**
+Short life, HTTPS and never logging tokens. Patient access is checked per request and audited.
+To stop a token early, keep a list of revoked token IDs or a version number per user, at the
+cost of a lookup. Rotating the secret signs everyone out.
+
+**12. How would you rotate the signing secret without signing everyone out?**
+Give each key an ID, sign with the new key, accept both for one token lifetime, then remove
+the old one.
+
+**13. A hospital wants its own sign-in system. What changes?**
+Use OpenID Connect and stop handling passwords. Check their tokens with their public keys, map
+their identity to our user and role, and keep patient-level access in our system.
+
+**14. Doctors need access in an emergency to patients not on their list. How?**
+A "break the glass" flow: ask for a reason, grant access to one patient for a short time,
+record it, notify a reviewer. Never a permanent wide role.
+
+**15. Free text contradicts a structured allergy list. What should the AI do?**
+Report the list as the record and not let the note override it. If a clinician wrote a
+conflicting note, show the conflict with both sources for a person to resolve. Our current
+code only leaves the note out; showing conflicts comes in Phase 5.

@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     memory_token_budget: int = Field(default=400, ge=50, le=4000)
     memory_cache_minutes: int = Field(default=30, ge=1)
     memory_keep_days: int = Field(default=30, ge=1)
+
+    # SecretStr hides the value if the settings are ever printed or logged.
+    jwt_secret: SecretStr | None = Field(default=None, min_length=32)
+    token_minutes: int = Field(default=30, ge=1, le=720)
+    # Shared password for the invented users. Development and test only.
+    demo_password: SecretStr | None = Field(default=None, min_length=8)
 
 
 @lru_cache

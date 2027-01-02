@@ -9,6 +9,9 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 PatientId = Annotated[str, StringConstraints(pattern=r"^SYN-\d{4}$")]
 
 
+Role = Literal["doctor", "receptionist"]
+
+
 class Record(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -68,4 +71,5 @@ class Patient(Record):
 class User(Record):
     id: str
     name: str
+    role: Role
     patient_ids: frozenset[PatientId]

@@ -3,7 +3,8 @@
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import OAuth2PasswordBearer
 from openai import AsyncOpenAI
 from pydantic import Field, StringConstraints
 
@@ -18,6 +19,8 @@ from app.ai.patient_assistant import PatientAssistant
 from app.clinic.models import User
 from app.clinic.service import ClinicService
 from app.core.config import Settings, get_settings
+from app.identity.service import IdentityService
+from app.identity.tokens import InvalidTokenError
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
@@ -45,17 +48,35 @@ def get_memory(request: Request) -> ConversationMemory:
 ClinicDep = Annotated[ClinicService, Depends(get_clinic)]
 
 
-async def get_current_user(
-    settings: SettingsDep,
-    clinic: ClinicDep,
-    x_demo_user: Annotated[str | None, Header(description="dr-rao or dr-lee")] = None,
-) -> User:
-    """DEMO ONLY: trusts a header. Real sign-in (JWT) replaces this in Phase 3, part 2."""
-    if settings.environment not in ("development", "test"):
-        raise HTTPException(status_code=503, detail="Sign-in is not available yet.")
-    user = await clinic.find_user(x_demo_user) if x_demo_user else None
-    if user is None:
-        raise HTTPException(status_code=401, detail="Send a valid X-Demo-User header.")
+def get_identity(request: Request) -> IdentityService:
+    return request.app.state.storage.identity
+
+
+IdentityDep = Annotated[IdentityService, Depends(get_identity)]
+
+# Reads "Authorization: Bearer ..." and adds the Authorize button to the docs page.
+_bearer = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
+
+
+async def get_current_user(identity: IdentityDep, token: Annotated[str, Depends(_bearer)]) -> User:
+    """Who is calling? 401 if we do not know."""
+    try:
+        return await identity.current_user(token)
+    except InvalidTokenError:
+        raise HTTPException(
+            status_code=401,
+            detail="Sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
+
+
+UserDep = Annotated[User, Depends(get_current_user)]
+
+
+async def get_doctor(user: UserDep) -> User:
+    """May this kind of user do this? 403 if not. Patient access is checked separately."""
+    if user.role != "doctor":
+        raise HTTPException(status_code=403, detail="Only doctors can use this.")
     return user
 
 
@@ -70,5 +91,5 @@ def get_patient_assistant(settings: SettingsDep) -> PatientAssistant:
 
 MemoryDep = Annotated[ConversationMemory, Depends(get_memory)]
 LLMClientDep = Annotated[AsyncOpenAI, Depends(get_llm_client)]
-UserDep = Annotated[User, Depends(get_current_user)]
+DoctorDep = Annotated[User, Depends(get_doctor)]
 AssistantDep = Annotated[PatientAssistant, Depends(get_patient_assistant)]

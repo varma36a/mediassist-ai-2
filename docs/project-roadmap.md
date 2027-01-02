@@ -20,8 +20,7 @@ the original plan named no phase in which to build them.
 
 ## Status
 
-Phases 1 and 2 and Phase 3, part 1 (conversation memory) are built. Phase 3, part 2 adds
-real sign-in with JWT and finding earlier consultations. In Phase 1, function calling was moved to Phase 6, where tools are
+Phases 1 to 3 are built. In Phase 1, function calling was moved to Phase 6, where tools are
 needed, and forcing the *model* to return JSON was moved to Phase 4. Tokens and context
 windows are taught in Phase 2.
 

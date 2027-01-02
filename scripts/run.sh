@@ -18,6 +18,16 @@ curl -fsS -m 5 http://localhost:11434 >/dev/null 2>&1 \
 
 [ -f .env ] || { cp .env.example .env; echo "Created backend/.env"; }
 
+ensure_random() { # name, bytes: writes a random value to .env once, then leaves it alone
+  [ -n "$(setting "$1" "")" ] && return
+  [ -z "$(tail -c 1 .env)" ] || echo >> .env
+  echo "$1=$(openssl rand -hex "$2")" >> .env
+  echo "Created $1 in backend/.env"
+}
+ensure_random MEDIASSIST_JWT_SECRET 32
+ensure_random MEDIASSIST_DEMO_PASSWORD 6
+chmod 600 .env
+
 uv sync --quiet   # install any new packages before the app needs them
 
 if [ "$(setting MEDIASSIST_STORAGE memory)" = "database" ]; then
@@ -49,5 +59,6 @@ fi
 if [ "${1:-}" = "--prepare-only" ]; then echo "Ready."; exit 0; fi
 
 port="${PORT:-8000}"
+echo "Sign in as dr-rao, dr-lee or desk-mira. The password is MEDIASSIST_DEMO_PASSWORD in backend/.env"
 echo "Open http://127.0.0.1:$port/docs   (Ctrl+C stops the app)"
 exec uv run uvicorn app.main:app --reload --no-access-log --port "$port"

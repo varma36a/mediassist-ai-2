@@ -15,11 +15,11 @@ from app.ai.memory.models import ConversationKey, StorageError, Turn
 from app.api.dependencies import (
     AssistantDep,
     ClinicDep,
+    DoctorDep,
     LLMClientDep,
     MemoryDep,
     Question,
     SettingsDep,
-    UserDep,
 )
 from app.clinic.models import PatientId, User
 from app.core.logging import request_id_var
@@ -109,7 +109,7 @@ async def _recent_turns(
 async def preview_context(
     patient_id: PatientId,
     body: PatientQuestion,
-    user: UserDep,
+    user: DoctorDep,
     clinic: ClinicDep,
     memory: MemoryDep,
     assistant: AssistantDep,
@@ -130,7 +130,7 @@ async def preview_context(
 async def ask_about_patient(
     patient_id: PatientId,
     body: PatientQuestion,
-    user: UserDep,
+    user: DoctorDep,
     clinic: ClinicDep,
     memory: MemoryDep,
     assistant: AssistantDep,
@@ -172,7 +172,7 @@ async def ask_about_patient(
 async def read_conversation(
     patient_id: PatientId,
     conversation_id: UUID,
-    user: UserDep,
+    user: DoctorDep,
     clinic: ClinicDep,
     memory: MemoryDep,
 ) -> list[Turn]:
@@ -184,7 +184,7 @@ async def read_conversation(
 async def delete_conversation(
     patient_id: PatientId,
     conversation_id: UUID,
-    user: UserDep,
+    user: DoctorDep,
     clinic: ClinicDep,
     memory: MemoryDep,
 ) -> None:
