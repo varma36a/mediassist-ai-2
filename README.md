@@ -40,6 +40,14 @@ For a follow-up, send the `conversation_id` from the last answer with your next 
 If your Mac has 8 GB of memory and struggles, set `MEDIASSIST_LLM_MODEL=qwen3.5:2b` in
 `backend/.env` and start again.
 
+## Debug in VS Code
+
+Open this folder in VS Code, set a breakpoint, choose **MediAssist: run the app** in the
+Run and Debug panel and press F5. Stop `run.sh` first, because both use port 8000.
+
+Do not use **Run Python File** on files such as `store.py`. They are parts of the app and do
+nothing by themselves.
+
 ## Note on logs
 
 Keep `--no-access-log`. Uvicorn's own access log prints full URLs with query strings,

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Start MediAssist AI. Safe to run again: it keeps your .env, model and database.
+# With --prepare-only it gets everything ready but does not start the app (VS Code uses this).
 set -euo pipefail
 cd "$(dirname "$0")/../backend"
 
@@ -17,6 +18,8 @@ curl -fsS -m 5 http://localhost:11434 >/dev/null 2>&1 \
 
 [ -f .env ] || { cp .env.example .env; echo "Created backend/.env"; }
 
+uv sync --quiet   # install any new packages before the app needs them
+
 if [ "$(setting MEDIASSIST_STORAGE memory)" = "database" ]; then
   docker info >/dev/null 2>&1 || fail "Docker is not running. Run: open -a Docker
 To run without it (memory is lost on restart): MEDIASSIST_STORAGE=memory ./scripts/run.sh"
@@ -32,6 +35,8 @@ if ! ollama show "$model" >/dev/null 2>&1; then
   echo "Downloading $model. The first time takes a while."
   ollama pull "$model"
 fi
+
+if [ "${1:-}" = "--prepare-only" ]; then echo "Ready."; exit 0; fi
 
 port="${PORT:-8000}"
 echo "Open http://127.0.0.1:$port/docs   (Ctrl+C stops the app)"
