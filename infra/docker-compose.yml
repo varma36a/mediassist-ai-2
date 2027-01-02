@@ -1,7 +1,6 @@
 # Local development databases. They have no password, so they listen on this computer only.
+# Use scripts/db.sh to control them.
 # Unusual ports avoid clashing with a MongoDB or Redis you already run.
-name: mediassist
-
 services:
   mongo:
     image: mongo:8.0

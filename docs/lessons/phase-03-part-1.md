@@ -128,8 +128,8 @@ Expected: **70 passed**. The MongoDB test uses its own temporary database and re
 
 1. Ask a question, copy the `conversation_id`, then ask a follow-up with it.
 2. Use `/context` with that ID and find your earlier question in `conversation_text`.
-3. Stop Redis with `docker compose -f infra/docker-compose.yml stop redis`, ask again, and
-   find the warning in the log. Start it again with `start redis`.
+3. Stop Redis with `./scripts/db.sh stop redis`, ask again, and find the warning in the log.
+   Start it again with `./scripts/db.sh start redis`.
 4. Think: the patient's record is corrected after the AI answered from the old value. The
    doctor then asks a follow-up. Which value should win, and which line of our prompt says so?
 

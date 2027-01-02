@@ -34,7 +34,8 @@ For a follow-up, send the `conversation_id` from the last answer with your next 
 | Run tests (in `backend/`) | `uv run pytest` (expect: 68 passed, 2 skipped) |
 | Ask from the terminal (in `backend/`) | `uv run python -m app.ai.try_model "What is HbA1c?"` |
 | Run without Docker (forgets on restart) | `MEDIASSIST_STORAGE=memory ./scripts/run.sh` |
-| Stop the databases, keep the data | `docker compose -f infra/docker-compose.yml stop` |
+| Stop the databases, keep the data | `./scripts/db.sh stop` |
+| Show database status | `./scripts/db.sh ps` |
 | Use another port | `PORT=8001 ./scripts/run.sh` |
 
 If your Mac has 8 GB of memory and struggles, set `MEDIASSIST_LLM_MODEL=qwen3.5:2b` in

@@ -24,7 +24,17 @@ if [ "$(setting MEDIASSIST_STORAGE memory)" = "database" ]; then
   docker info >/dev/null 2>&1 || fail "Docker is not running. Run: open -a Docker
 To run without it (memory is lost on restart): MEDIASSIST_STORAGE=memory ./scripts/run.sh"
   echo "Starting MongoDB and Redis. The first time downloads them."
-  docker compose -f ../infra/docker-compose.yml up -d --wait
+  ../scripts/db.sh up -d
+  for service in mongo redis; do
+    container="$(../scripts/db.sh ps -q "$service")"
+    status="unknown"
+    for _ in $(seq 1 60); do
+      status="$(docker inspect --format '{{.State.Health.Status}}' "$container" 2>/dev/null || echo unknown)"
+      [ "$status" = "healthy" ] && break
+      sleep 2
+    done
+    [ "$status" = "healthy" ] || fail "$service did not become ready. See: ./scripts/db.sh logs $service"
+  done
   uv run python -m app.clinic.seed
 else
   echo "Running without databases: conversations are lost when the app stops."
