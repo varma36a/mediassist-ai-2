@@ -7,12 +7,15 @@ dependencies = [
     "fastapi>=0.168.5,<0.169",
     "openai>=3.76,<4",
     "pydantic-settings>=2.16,<3",
+    "pymongo>=4.20,<5",
+    "redis>=8.2,<9",
     "uvicorn>=0.58,<0.59",
 ]
 
 [dependency-groups]
 dev = [
     "httpx2>=2.18,<3",
+    "mongomock>=4.3,<5",
     "pytest>=9.2,<10",
     "ruff>=0.17.8,<0.18",
 ]
@@ -24,7 +27,12 @@ package = false
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q --strict-markers"
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # mongomock, a test-only library, still calls an old Python function.
+    "ignore:datetime.datetime.utcnow:DeprecationWarning:mongomock",
+]
+markers = ["databases: needs real MongoDB and Redis; skipped unless their URLs are set"]
 
 [tool.ruff]
 line-length = 100

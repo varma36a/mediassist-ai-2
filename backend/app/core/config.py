@@ -29,6 +29,17 @@ class Settings(BaseSettings):
     # Tokens allowed for patient facts. Keep it well below the model server's own limit.
     context_token_budget: int = Field(default=1200, ge=100, le=8000)
 
+    # "memory" needs nothing installed. "database" uses MongoDB and Redis.
+    storage: Literal["memory", "database"] = "memory"
+    mongo_url: str = "mongodb://127.0.0.1:27018"
+    mongo_database: str = "mediassist"
+    redis_url: str = "redis://127.0.0.1:6380/0"
+
+    memory_recent_turns: int = Field(default=6, ge=1, le=20)
+    memory_token_budget: int = Field(default=400, ge=50, le=4000)
+    memory_cache_minutes: int = Field(default=30, ge=1)
+    memory_keep_days: int = Field(default=30, ge=1)
+
 
 @lru_cache
 def get_settings() -> Settings:

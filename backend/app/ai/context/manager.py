@@ -2,6 +2,7 @@
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from datetime import date
 
 from app.ai.context.models import (
@@ -24,14 +25,24 @@ _SECTION_WORDS: dict[Section, tuple[str, ...]] = {
 _ORDER = list(Section)
 
 
-def sections_for(question: str) -> set[Section]:
-    """Which parts of the record does this question need? If unsure, all of them."""
-    found = {
+def _matching_sections(question: str) -> set[Section]:
+    return {
         section
         for section, words in _SECTION_WORDS.items()
         if re.search(rf"\b(?:{'|'.join(words)})", question, re.IGNORECASE)
     }
-    return found or set(Section)
+
+
+def sections_for(question: str, earlier_questions: Sequence[str] = ()) -> set[Section]:
+    """Which parts of the record does this question need?
+
+    "And the one before that?" names no section, so look back through the conversation,
+    newest first. If nothing helps, use every section.
+    """
+    for text in (question, *reversed(earlier_questions)):
+        if found := _matching_sections(text):
+            return found
+    return set(Section)
 
 
 def clean(text: str) -> str:
@@ -62,9 +73,13 @@ class ContextManager:
         self._validator = validator
 
     def assemble(
-        self, patient_id: str, items: list[ContextItem], question: str
+        self,
+        patient_id: str,
+        items: list[ContextItem],
+        question: str,
+        earlier_questions: Sequence[str] = (),
     ) -> AssembledContext:
-        wanted = sections_for(question)
+        wanted = sections_for(question, earlier_questions)
 
         included = [item for item in items if item.required]
         optional = [item for item in items if not item.required]

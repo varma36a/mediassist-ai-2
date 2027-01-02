@@ -79,3 +79,29 @@ model. Answer quality with the real model has not been measured.
 negative facts, untrusted text.
 
 **Next milestone:** Phase 3, memory, with MongoDB, Redis and real sign-in.
+
+## Phase 3, part 1: conversation memory
+
+**Completed:** follow-up questions; conversation history in MongoDB with a 30-day expiry;
+recent turns in Redis; read and delete endpoints; patients stored in MongoDB; Docker Compose
+for both databases; a mode that needs no Docker.
+
+**Files created:** `app/ai/memory/`, `app/clinic/mongo.py`, `app/clinic/seed.py`,
+`app/storage.py`, `infra/docker-compose.yml`, two test files, one lesson.
+
+**Tests executed:** 68 passed and 2 skipped by default, on Linux. The Redis test also passed
+against a real Redis 7 server (Compose uses Redis 8). MongoDB code was tested with a simulated
+MongoDB only; the real-MongoDB test and Docker Compose have not been run yet.
+
+**Known limitations**
+
+- `X-Demo-User` is still not authentication.
+- The development databases have no password and listen on this computer only.
+- Conversations cannot be listed, only read by ID.
+- If Redis fails just after a save to MongoDB, recent turns may be out of date until the
+  cache expires, at most 30 minutes after its last use.
+- A caller can send two questions at once in one conversation; their order is not guaranteed.
+
+**Concepts learned:** kinds of memory, cache-aside, expiry, authoritative versus derived data.
+
+**Next milestone:** Phase 3, part 2: sign-in with JWT, and earlier consultations.

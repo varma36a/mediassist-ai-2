@@ -1,4 +1,4 @@
-"""Where records are stored. A JSON file for now; MongoDB replaces it in Phase 3."""
+"""Where records are stored. This one reads a JSON file; see mongo.py for the other."""
 
 from pathlib import Path
 from typing import Protocol
@@ -16,14 +16,18 @@ class ClinicRepository(Protocol):
     async def get_patient(self, patient_id: str) -> Patient | None: ...
 
 
-class _ClinicFile(BaseModel):
+class ClinicFile(BaseModel):
     users: list[User]
     patients: list[Patient]
 
 
+def read_clinic_file(path: Path) -> ClinicFile:
+    return ClinicFile.model_validate_json(path.read_text(encoding="utf-8"))
+
+
 class JsonClinicRepository:
     def __init__(self, path: Path) -> None:
-        data = _ClinicFile.model_validate_json(path.read_text(encoding="utf-8"))
+        data = read_clinic_file(path)
         self._users = {user.id: user for user in data.users}
         self._patients = {patient.id: patient for patient in data.patients}
 

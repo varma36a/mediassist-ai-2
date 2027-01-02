@@ -247,3 +247,74 @@ Build labelled questions listing the facts each one needs. Measure how often the
 are included and how much of what is sent was needed. Track dropped required facts, which
 must be zero, and tokens used. Judge answer quality separately, so that you know which side
 failed.
+
+## Phase 3, part 1: conversation memory
+
+### Beginner
+
+**1. Does an LLM remember earlier messages?**
+No. The application sends the relevant history again with each call.
+
+**2. What is the difference between short-term and long-term memory?**
+Short-term memory holds the current conversation for a limited time. Long-term memory
+survives sessions and restarts.
+
+**3. What is cache-aside?**
+Read the cache first; on a miss, read the database and fill the cache. Updates go to the
+database as well.
+
+**4. What is a TTL?**
+Time to live: after that time the data is removed automatically.
+
+**5. Why use both MongoDB and Redis?**
+MongoDB keeps the durable history. Redis makes repeated reads of recent turns fast. Losing
+Redis loses no history.
+
+### Intermediate
+
+**6. Why write to the database before the cache?**
+If the second write fails, the truth is still complete. The other order could show a turn
+that was never saved.
+
+**7. What bug does `RPUSHX` prevent?**
+Appending to an expired list would create a new list with only the newest turn, which looks
+like the full conversation.
+
+**8. How do you stop history from filling the context window?**
+Give it its own budget, keep the newest whole turns, and summarise older ones only if their
+loss is acceptable and the summary is checked.
+
+**9. Why one document per turn?**
+Documents stay small, writes are simple inserts and each turn can expire separately.
+Embedding suits small lists with a known limit.
+
+**10. How do follow-up questions affect retrieval?**
+"And before that?" has no search terms. Use the earlier topic, as here, or have a model
+rewrite the question to stand alone. Rewriting handles more cases, but adds cost and can
+change the meaning.
+
+### Senior scenarios
+
+**11. A wrong AI answer keeps being repeated in a conversation. Why, and what do you do?**
+The answer is fed back as history and the model trusts it. Label history as unchecked, state
+that records win, and verify values against the record in code. Consider sending only earlier
+questions, not answers. Let users discard a conversation.
+
+**12. Redis fails at peak. What happens in your design?**
+Reads go to MongoDB, so answers continue but database load rises. Short timeouts stop each
+request from hanging. I would add a circuit breaker so that we stop trying a dead cache, and
+load-test the database without the cache beforehand.
+
+**13. A doctor loses access to a patient mid-conversation. What should happen?**
+The next request is refused. Permission is checked against the current record on every call,
+before memory is read. A conversation ID never grants access.
+
+**14. A patient asks for their data to be erased. What about AI memory?**
+List every copy: history, caches, logs, traces and backups. Delete what policy and law allow,
+and report honestly what remains and until when. Whether AI conversations count as part of
+the record, with a required retention period, is a legal question to settle before launch.
+
+**15. Should the assistant learn facts about a patient from conversations?**
+Not silently. A remembered "fact" has no clinical approval and can conflict with the record.
+If useful, store it as a suggestion with its source, date and status, show it to a clinician,
+and let approval update the record.

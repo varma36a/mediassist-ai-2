@@ -1,25 +1,30 @@
 """Questions about one patient."""
 
+import logging
 import time
 from datetime import date
 from typing import Literal
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.ai.context.models import AssembledContext, OmitReason, Section
 from app.ai.context.prompts import PATIENT_PROMPT_VERSION
+from app.ai.memory.models import ConversationKey, StorageError, Turn
 from app.api.dependencies import (
     AssistantDep,
     ClinicDep,
     LLMClientDep,
+    MemoryDep,
     Question,
     SettingsDep,
     UserDep,
 )
-from app.clinic.models import PatientId
+from app.clinic.models import PatientId, User
 from app.core.logging import request_id_var
 
+logger = logging.getLogger("mediassist.patients")
 router = APIRouter(prefix="/api/v1/patients/{patient_id}", tags=["patients"])
 
 
@@ -27,6 +32,9 @@ class PatientQuestion(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: Question
+    conversation_id: UUID | None = Field(
+        default=None, description="Leave out to start a new conversation."
+    )
 
 
 class Source(BaseModel):
@@ -51,9 +59,11 @@ class ContextReport(BaseModel):
 
 class ContextPreview(ContextReport):
     text: str
+    conversation_text: str
 
 
 class PatientAnswerResponse(BaseModel):
+    conversation_id: UUID
     answer: str
     status: Literal["draft"] = "draft"
     ai_generated: Literal[True] = True
@@ -83,19 +93,33 @@ def _report(context: AssembledContext, budget: int) -> dict:
     }
 
 
+async def _recent_turns(
+    memory: MemoryDep, user: User, patient_id: str, conversation_id: UUID | None
+) -> list[Turn]:
+    if conversation_id is None:
+        return []
+    return await memory.recent(ConversationKey(conversation_id, user.id, patient_id))
+
+
 @router.post("/context")
 async def preview_context(
     patient_id: PatientId,
     body: PatientQuestion,
     user: UserDep,
     clinic: ClinicDep,
+    memory: MemoryDep,
     assistant: AssistantDep,
     settings: SettingsDep,
 ) -> ContextPreview:
-    """Show what the model WOULD see. The model is not called."""
+    """Show what the model WOULD see. The model is not called and nothing is saved."""
     patient = await clinic.get_patient(user, patient_id)
-    context = assistant.build_context(patient, body.question)
-    return ContextPreview(text=context.text, **_report(context, settings.context_token_budget))
+    turns = await _recent_turns(memory, user, patient_id, body.conversation_id)
+    context = assistant.build_context(patient, body.question, turns)
+    return ContextPreview(
+        text=context.text,
+        conversation_text=assistant.conversation_text(turns),
+        **_report(context, settings.context_token_budget),
+    )
 
 
 @router.post("/ask")
@@ -104,17 +128,33 @@ async def ask_about_patient(
     body: PatientQuestion,
     user: UserDep,
     clinic: ClinicDep,
+    memory: MemoryDep,
     assistant: AssistantDep,
     client: LLMClientDep,
     settings: SettingsDep,
 ) -> PatientAnswerResponse:
     started = time.perf_counter()
+    # Permission first, every time: access may have been removed since the last question.
     patient = await clinic.get_patient(user, patient_id)
-    answer = await assistant.answer(client, settings.llm_model, patient, body.question)
+    turns = await _recent_turns(memory, user, patient_id, body.conversation_id)
+    answer = await assistant.answer(client, settings.llm_model, patient, body.question, turns)
+
+    conversation_id = body.conversation_id or uuid4()
+    warnings = list(answer.warnings)
+    try:
+        await memory.remember(
+            ConversationKey(conversation_id, user.id, patient_id),
+            Turn(question=body.question, answer=answer.text, cited_sources=answer.cited),
+        )
+    except StorageError as error:
+        logger.error("Turn not saved: %s", error)
+        warnings.append("This answer was not saved, so follow-up questions will not know it.")
+
     return PatientAnswerResponse(
+        conversation_id=conversation_id,
         answer=answer.text,
         cited_sources=answer.cited,
-        warnings=answer.warnings,
+        warnings=warnings,
         context=ContextReport(**_report(answer.context, settings.context_token_budget)),
         actual_prompt_tokens=answer.actual_prompt_tokens,
         prompt_version=PATIENT_PROMPT_VERSION,
@@ -122,3 +162,27 @@ async def ask_about_patient(
         duration_ms=round((time.perf_counter() - started) * 1000),
         request_id=request_id_var.get(),
     )
+
+
+@router.get("/conversations/{conversation_id}")
+async def read_conversation(
+    patient_id: PatientId,
+    conversation_id: UUID,
+    user: UserDep,
+    clinic: ClinicDep,
+    memory: MemoryDep,
+) -> list[Turn]:
+    await clinic.get_patient(user, patient_id)
+    return await memory.history(ConversationKey(conversation_id, user.id, patient_id))
+
+
+@router.delete("/conversations/{conversation_id}", status_code=204)
+async def delete_conversation(
+    patient_id: PatientId,
+    conversation_id: UUID,
+    user: UserDep,
+    clinic: ClinicDep,
+    memory: MemoryDep,
+) -> None:
+    await clinic.get_patient(user, patient_id)
+    await memory.forget(ConversationKey(conversation_id, user.id, patient_id))

@@ -50,6 +50,7 @@ flowchart TD
 
 ## Known limits
 
+- Follow-ups with no keywords use the sections of the latest question that had some.
 - Keyword matching misses synonyms and other languages. Unmatched questions get every
   section, which is safe but larger. A question that matches the *wrong* section is worse:
   its facts are listed only as "not shown".

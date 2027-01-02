@@ -5,16 +5,17 @@ draft documentation and handle admin work. All patient data is synthetic. The sy
 never diagnoses, prescribes or makes clinical decisions, and its clinical output is
 always a draft for a qualified professional to approve.
 
-**Status:** Phase 2. A doctor can ask about one synthetic patient and get a draft with
-sources.
+**Status:** Phase 3, part 1. A doctor can ask about one synthetic patient, get a draft
+with sources, and ask follow-up questions.
 Everything runs on your machine: no cloud account, no API key.
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/) (`brew install uv`) and [Ollama](https://ollama.com).
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/), [uv](https://docs.astral.sh/uv/) (`brew install uv`) and [Ollama](https://ollama.com).
 
 ```bash
 open -a Ollama          # start the model server
+open -a Docker          # wait until it says it is running
 ./scripts/run.sh        # downloads the model once (about 3.4 GB), then starts the app
 ```
 
@@ -25,11 +26,15 @@ To ask about a patient, use `POST /api/v1/patients/{patient_id}/ask` with patien
 and `x-demo-user` set to `dr-rao`. Use `/context` instead of `/ask` to see what the model
 would receive, without calling it.
 
+For a follow-up, send the `conversation_id` from the last answer with your next question.
+
 | Task | Command |
 |---|---|
 | Check tools | `./scripts/preflight.sh` |
-| Run tests (in `backend/`) | `uv run pytest` (expect: 53 passed) |
+| Run tests (in `backend/`) | `uv run pytest` (expect: 68 passed, 2 skipped) |
 | Ask from the terminal (in `backend/`) | `uv run python -m app.ai.try_model "What is HbA1c?"` |
+| Run without Docker (forgets on restart) | `MEDIASSIST_STORAGE=memory ./scripts/run.sh` |
+| Stop the databases, keep the data | `docker compose -f infra/docker-compose.yml stop` |
 | Use another port | `PORT=8001 ./scripts/run.sh` |
 
 If your Mac has 8 GB of memory and struggles, set `MEDIASSIST_LLM_MODEL=qwen3.5:2b` in

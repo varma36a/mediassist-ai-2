@@ -10,6 +10,7 @@ from app.ai.context.builder import PatientContextBuilder
 from app.ai.context.manager import ContextManager
 from app.ai.context.models import AssembledContext
 from app.ai.context.prompts import PromptManager
+from app.ai.memory.models import Turn
 from app.clinic.models import Patient
 
 _CITATION = re.compile(r"\[([A-Z]+-[A-Z0-9]+|PROFILE)\]")
@@ -45,13 +46,24 @@ class PatientAssistant:
         self._manager = manager
         self._prompts = prompts
 
-    def build_context(self, patient: Patient, question: str) -> AssembledContext:
-        return self._manager.assemble(patient.id, self._builder.build(patient), question)
+    def build_context(self, patient: Patient, question: str, turns: list[Turn]) -> AssembledContext:
+        return self._manager.assemble(
+            patient.id, self._builder.build(patient), question, [t.question for t in turns]
+        )
+
+    def conversation_text(self, turns: list[Turn]) -> str:
+        return self._prompts.conversation_text(turns)
 
     async def answer(
-        self, client: AsyncOpenAI, model: str, patient: Patient, question: str
+        self,
+        client: AsyncOpenAI,
+        model: str,
+        patient: Patient,
+        question: str,
+        turns: list[Turn],
     ) -> PatientAnswer:
-        context = self.build_context(patient, question)
-        result = await complete(client, model, self._prompts.patient_question(context, question))
+        context = self.build_context(patient, question, turns)
+        messages = self._prompts.patient_question(context, question, turns)
+        result = await complete(client, model, messages)
         cited, warnings = check_citations(result.text, context)
         return PatientAnswer(result.text, context, cited, warnings, result.prompt_tokens)

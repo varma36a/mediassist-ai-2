@@ -5,6 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.ai.memory.models import StorageError
 from app.core.config import Settings, get_settings
 from tests.fake_llm import FakeLLM
 
@@ -88,3 +89,58 @@ def test_unsafe_context_never_reaches_the_model(
     assert response.status_code == 500
     assert response.json()["title"] == "Context not safe to use"
     assert fake_llm.requests == []
+
+
+# --- Conversation memory ----------------------------------------------------
+ASK = "/api/v1/patients/SYN-0001/ask"
+
+
+def test_follow_up_remembers_the_conversation(api: TestClient, fake_llm: FakeLLM) -> None:
+    fake_llm.answer = "It was 7.9% [LAB-101]."
+    first = api.post(ASK, json=BODY, headers=RAO).json()
+    follow_up = {
+        "question": "And the one before that?",
+        "conversation_id": first["conversation_id"],
+    }
+    second = api.post(ASK, json=follow_up, headers=RAO).json()
+
+    assert second["conversation_id"] == first["conversation_id"]
+    prompt = fake_llm.requests[1]["messages"][1]["content"]
+    assert "Doctor: What was the latest HbA1c result?" in prompt
+    assert "Draft: It was 7.9% [LAB-101]." in prompt
+    assert "Metformin" not in prompt  # still a lab question
+
+    url = f"/api/v1/patients/SYN-0001/conversations/{first['conversation_id']}"
+    assert len(api.get(url, headers=RAO).json()) == 2
+    assert api.delete(url, headers=RAO).status_code == 204
+    assert api.get(url, headers=RAO).status_code == 404
+    assert api.post(ASK, json=follow_up, headers=RAO).status_code == 404
+
+
+def test_conversation_is_tied_to_one_patient(api: TestClient, fake_llm: FakeLLM) -> None:
+    first = api.post(ASK, json=BODY, headers=RAO).json()
+    body = BODY | {"conversation_id": first["conversation_id"]}
+    response = api.post("/api/v1/patients/SYN-0002/ask", json=body, headers=RAO)
+    assert response.status_code == 404
+    assert len(fake_llm.requests) == 1
+
+
+def test_preview_saves_nothing(api: TestClient) -> None:
+    first = api.post(ASK, json=BODY, headers=RAO).json()
+    body = BODY | {"conversation_id": first["conversation_id"]}
+    preview = api.post("/api/v1/patients/SYN-0001/context", json=body, headers=RAO).json()
+    assert preview["conversation_text"].startswith("Doctor: What was")
+    url = f"/api/v1/patients/SYN-0001/conversations/{first['conversation_id']}"
+    assert len(api.get(url, headers=RAO).json()) == 1
+
+
+def test_answer_survives_a_failed_save(
+    api: TestClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def fail(*args: object) -> None:
+        raise StorageError("down")
+
+    monkeypatch.setattr(app.state.storage.memory, "remember", fail)
+    response = api.post(ASK, json=BODY, headers=RAO)
+    assert response.status_code == 200
+    assert any("not saved" in warning for warning in response.json()["warnings"])

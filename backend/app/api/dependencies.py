@@ -1,11 +1,9 @@
 """Shared building blocks for endpoints (compare service registrations in Program.cs)."""
 
 from collections.abc import AsyncIterator
-from functools import lru_cache
-from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from openai import AsyncOpenAI
 from pydantic import Field, StringConstraints
 
@@ -15,9 +13,9 @@ from app.ai.context.manager import ContextManager
 from app.ai.context.prompts import PromptManager
 from app.ai.context.tokens import TokenManager
 from app.ai.context.validator import ContextValidator
+from app.ai.memory.service import ConversationMemory
 from app.ai.patient_assistant import PatientAssistant
 from app.clinic.models import User
-from app.clinic.repository import JsonClinicRepository
 from app.clinic.service import ClinicService
 from app.core.config import Settings, get_settings
 
@@ -36,13 +34,12 @@ async def get_llm_client(settings: SettingsDep) -> AsyncIterator[AsyncOpenAI]:
         yield client
 
 
-@lru_cache
-def _repository(path: Path) -> JsonClinicRepository:
-    return JsonClinicRepository(path)
+def get_clinic(request: Request) -> ClinicService:
+    return ClinicService(request.app.state.storage.clinic)
 
 
-def get_clinic(settings: SettingsDep) -> ClinicService:
-    return ClinicService(_repository(settings.clinic_data_file))
+def get_memory(request: Request) -> ConversationMemory:
+    return request.app.state.storage.memory
 
 
 ClinicDep = Annotated[ClinicService, Depends(get_clinic)]
@@ -53,7 +50,7 @@ async def get_current_user(
     clinic: ClinicDep,
     x_demo_user: Annotated[str | None, Header(description="dr-rao or dr-lee")] = None,
 ) -> User:
-    """DEMO ONLY: trusts a header. Real sign-in (JWT) replaces this in Phase 3."""
+    """DEMO ONLY: trusts a header. Real sign-in (JWT) replaces this in Phase 3, part 2."""
     if settings.environment not in ("development", "test"):
         raise HTTPException(status_code=503, detail="Sign-in is not available yet.")
     user = await clinic.find_user(x_demo_user) if x_demo_user else None
@@ -65,10 +62,13 @@ async def get_current_user(
 def get_patient_assistant(settings: SettingsDep) -> PatientAssistant:
     tokens = TokenManager(settings.context_token_budget)
     return PatientAssistant(
-        PatientContextBuilder(), ContextManager(tokens, ContextValidator()), PromptManager()
+        PatientContextBuilder(),
+        ContextManager(tokens, ContextValidator()),
+        PromptManager(TokenManager(settings.memory_token_budget)),
     )
 
 
+MemoryDep = Annotated[ConversationMemory, Depends(get_memory)]
 LLMClientDep = Annotated[AsyncOpenAI, Depends(get_llm_client)]
 UserDep = Annotated[User, Depends(get_current_user)]
 AssistantDep = Annotated[PatientAssistant, Depends(get_patient_assistant)]

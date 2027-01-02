@@ -103,7 +103,9 @@ def test_contradictory_allergy_record_is_refused() -> None:
 def test_record_text_cannot_close_the_records_block() -> None:
     context = assemble("Summarise the visit notes")
     assert "VIS-103" in ids(context)
-    prompt = PromptManager().patient_question(context, "Summarise")[1]["content"]
+    prompt = PromptManager(TokenManager(400)).patient_question(context, "Summarise", [])[1][
+        "content"
+    ]
     assert prompt.count("</records>") == 1
 
 

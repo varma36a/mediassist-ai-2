@@ -24,8 +24,8 @@ flowchart TD
     WORKER --> VEC
 ```
 
-Today the routes, a general chatbot, the clinic module (JSON file, demo sign-in) and the
-context engine exist. The rest is the target.
+Today the routes, a general chatbot, the clinic module (MongoDB, demo sign-in), the
+context engine and conversation memory (MongoDB and Redis) exist. The rest is the target.
 
 ## What replaced what
 
@@ -64,6 +64,11 @@ context engine exist. The rest is the target.
    prompts to a remote server.
 6. **Logs use route templates and an allow-list of fields**, so patient identifiers are
    not written.
+
+7. **AI memory is derived data, never a medical record.** It is stored apart, labelled as
+   unchecked in the prompt, tied to one user and one patient, and deleted after 30 days.
+8. **MongoDB holds the truth and Redis holds a copy.** The app works without Redis, more
+   slowly. It does not start without MongoDB when `MEDIASSIST_STORAGE=database`.
 
 ## What a small model costs us
 
