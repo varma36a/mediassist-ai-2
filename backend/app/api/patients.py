@@ -29,7 +29,11 @@ router = APIRouter(prefix="/api/v1/patients/{patient_id}", tags=["patients"])
 
 
 class PatientQuestion(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # Without this example, the docs page fills in a made-up conversation_id.
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"examples": [{"question": "What was the latest HbA1c result?"}]},
+    )
 
     question: Question
     conversation_id: UUID | None = Field(

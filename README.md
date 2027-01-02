@@ -31,7 +31,7 @@ For a follow-up, send the `conversation_id` from the last answer with your next 
 | Task | Command |
 |---|---|
 | Check tools | `./scripts/preflight.sh` |
-| Run tests (in `backend/`) | `uv run pytest` (expect: 68 passed, 2 skipped) |
+| Run tests (in `backend/`) | `uv run pytest` (expect: 69 passed, 2 skipped) |
 | Ask from the terminal (in `backend/`) | `uv run python -m app.ai.try_model "What is HbA1c?"` |
 | Run without Docker (forgets on restart) | `MEDIASSIST_STORAGE=memory ./scripts/run.sh` |
 | Stop the databases, keep the data | `./scripts/db.sh stop` |

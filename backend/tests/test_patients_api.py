@@ -144,3 +144,10 @@ def test_answer_survives_a_failed_save(
     response = api.post(ASK, json=BODY, headers=RAO)
     assert response.status_code == 200
     assert any("not saved" in warning for warning in response.json()["warnings"])
+
+
+def test_docs_example_starts_a_new_conversation(api: TestClient) -> None:
+    schema = api.get("/openapi.json").json()["components"]["schemas"]["PatientQuestion"]
+    example = schema["examples"][0]
+    assert "conversation_id" not in example
+    assert api.post(ASK, json=example, headers=RAO).status_code == 200

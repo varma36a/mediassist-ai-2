@@ -106,7 +106,7 @@ A third question would find the turns in Redis and skip MongoDB for them.
 
 ## H. Testing
 
-`uv run pytest` should report **68 passed, 2 skipped**. The two skipped tests need real
+`uv run pytest` should report **69 passed, 2 skipped**. The two skipped tests need real
 databases. With the databases running (`./scripts/run.sh` starts them), run in `backend/`:
 
 ```bash
@@ -115,7 +115,7 @@ MEDIASSIST_TEST_MONGO_URL=mongodb://127.0.0.1:27018 \
 uv run pytest
 ```
 
-Expected: **70 passed**. The MongoDB test uses its own temporary database and removes it.
+Expected: **71 passed**. The MongoDB test uses its own temporary database and removes it.
 
 | Kind | Examples |
 |---|---|
@@ -143,4 +143,4 @@ See "Phase 3, part 1" in `docs/interview-questions.md`.
 - [ ] I can explain why `rpushx` is used instead of `rpush`
 - [ ] I can explain why MongoDB is written before Redis
 - [ ] I can explain why earlier AI answers are not facts
-- [ ] 70 tests pass with the real databases
+- [ ] 71 tests pass with the real databases
